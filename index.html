@@ -130,35 +130,74 @@
 
   <header>
     <h1>Cronogramas</h1>
-    <button onclick="agregarMateria()">+ Nueva Materia</button>
+    <button id="btnNuevaMateria">+ Nueva Materia</button>
   </header>
 
   <nav class="nav-materias" id="tabs"></nav>
 
   <main id="app">
-    <div class="empty-state">No hay materias registradas. Creá una para empezar.</div>
+    <div class="empty-state">Cargando datos de la nube...</div>
   </main>
 
-  <script>
-    let db = JSON.parse(localStorage.getItem('cronogramas_db')) || [];
-    let materiaActiva = parseInt(localStorage.getItem('materia_activa')) || 0;
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { 
+      getFirestore, 
+      collection, 
+      onSnapshot, 
+      addDoc, 
+      doc, 
+      updateDoc, 
+      deleteDoc,
+      enableIndexedDbPersistence 
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    function guardar() {
-      localStorage.setItem('cronogramas_db', JSON.stringify(db));
-      localStorage.setItem('materia_activa', materiaActiva);
-    }
+    // Configuración de tu proyecto chrono-103
+    const firebaseConfig = {
+      apiKey: "AIzaSyDIA3MBBsYqMFdiXuBDBLq71ChLZWfl1Ww",
+      authDomain: "chrono-103.firebaseapp.com",
+      projectId: "chrono-103",
+      storageBucket: "chrono-103.firebasestorage.app",
+      messagingSenderId: "1032573082514",
+      appId: "1:1032573082514:web:d4e32ea0afc13d5370bf4b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Persistencia sin conexión
+    enableIndexedDbPersistence(db).catch((err) => {
+      console.warn("Persistencia offline no disponible:", err.code);
+    });
+
+    let materias = [];
+    let materiaActivaId = null;
+
+    // Escuchar datos en tiempo real
+    const materiasRef = collection(db, "materias");
+    onSnapshot(materiasRef, (snapshot) => {
+      materias = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+
+      if (materias.length > 0 && !materias.find(m => m.id === materiaActivaId)) {
+        materiaActivaId = materias[0].id;
+      }
+
+      render();
+    });
 
     function renderTabs() {
       const tabsEl = document.getElementById('tabs');
       tabsEl.innerHTML = '';
       
-      db.forEach((m, idx) => {
+      materias.forEach((m) => {
         const btn = document.createElement('button');
-        btn.className = `tab-materia ${idx === materiaActiva ? 'active' : ''}`;
+        btn.className = `tab-materia ${m.id === materiaActivaId ? 'active' : ''}`;
         btn.textContent = m.nombre;
         btn.onclick = () => {
-          materiaActiva = idx;
-          guardar();
+          materiaActivaId = m.id;
           render();
         };
         tabsEl.appendChild(btn);
@@ -167,21 +206,20 @@
 
     function render() {
       renderTabs();
-      const app = document.getElementById('app');
+      const appEl = document.getElementById('app');
+      const materia = materias.find(m => m.id === materiaActivaId);
 
-      if (db.length === 0 || !db[materiaActiva]) {
-        app.innerHTML = '<div class="empty-state">No hay materias registradas. Creá una para empezar.</div>';
+      if (!materia) {
+        appEl.innerHTML = '<div class="empty-state">No hay materias registradas. Tocá "+ Nueva Materia" para empezar.</div>';
         return;
       }
 
-      const m = db[materiaActiva];
-
-      app.innerHTML = `
+      appEl.innerHTML = `
         <div class="materia-header">
-          <h2 contenteditable="true" onblur="renombrarMateria(this.innerText)" style="outline:none;">${m.nombre}</h2>
+          <h2 contenteditable="true" id="tituloMateria" style="outline:none;">${materia.nombre}</h2>
           <div>
-            <button onclick="agregarFila()">+ Agregar Clase/Fecha</button>
-            <button class="danger" onclick="eliminarMateria()">Eliminar Materia</button>
+            <button id="btnAgregarFila">+ Agregar Clase/Fecha</button>
+            <button class="danger" id="btnEliminarMateria">Eliminar Materia</button>
           </div>
         </div>
 
@@ -197,14 +235,14 @@
               </tr>
             </thead>
             <tbody>
-              ${m.filas.map((f, i) => `
+              ${(materia.filas || []).map((f, i) => `
                 <tr>
-                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'fecha', this.innerText)">${f.fecha}</td>
-                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'unidad', this.innerText)">${f.unidad}</td>
-                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'temas', this.innerText)">${f.temas}</td>
-                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'parcial', this.innerText)">${f.parcial}</td>
+                  <td contenteditable="true" data-idx="${i}" data-col="fecha">${f.fecha || ''}</td>
+                  <td contenteditable="true" data-idx="${i}" data-col="unidad">${f.unidad || ''}</td>
+                  <td contenteditable="true" data-idx="${i}" data-col="temas">${f.temas || ''}</td>
+                  <td contenteditable="true" data-idx="${i}" data-col="parcial">${f.parcial || ''}</td>
                   <td>
-                    <button class="danger" style="padding: 0.2rem 0.4rem; font-size: 0.75rem;" onclick="eliminarFila(${i})">✕</button>
+                    <button class="danger btn-eliminar-fila" data-idx="${i}" style="padding: 0.2rem 0.4rem; font-size: 0.75rem;">✕</button>
                   </td>
                 </tr>
               `).join('')}
@@ -212,60 +250,72 @@
           </table>
         </div>
       `;
+
+      // Evento cambiar nombre materia
+      document.getElementById('tituloMateria').addEventListener('blur', (e) => {
+        const nuevoNombre = e.target.innerText.trim();
+        if (nuevoNombre && nuevoNombre !== materia.nombre) {
+          updateDoc(doc(db, "materias", materia.id), { nombre: nuevoNombre });
+        }
+      });
+
+      // Evento agregar fila
+      document.getElementById('btnAgregarFila').onclick = () => {
+        const nuevasFilas = [...(materia.filas || []), { fecha: '', unidad: '', temas: '', parcial: '' }];
+        updateDoc(doc(db, "materias", materia.id), { filas: nuevasFilas });
+      };
+
+      // Evento eliminar materia
+      document.getElementById('btnEliminarMateria').onclick = () => {
+        if (confirm(`¿Eliminar ${materia.nombre}?`)) {
+          deleteDoc(doc(db, "materias", materia.id));
+          materiaActivaId = null;
+        }
+      };
+
+      // Evento editar celda de la tabla
+      appEl.querySelectorAll('td[contenteditable="true"]').forEach(cell => {
+        cell.addEventListener('blur', (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          const col = e.target.dataset.col;
+          const valor = e.target.innerText.trim();
+
+          const nuevasFilas = [...materia.filas];
+          nuevasFilas[idx][col] = valor;
+          
+          updateDoc(doc(db, "materias", materia.id), { filas: nuevasFilas });
+        });
+      });
+
+      // Evento eliminar fila
+      appEl.querySelectorAll('.btn-eliminar-fila').forEach(btn => {
+        btn.onclick = (e) => {
+          const idx = parseInt(e.target.dataset.idx);
+          const nuevasFilas = materia.filas.filter((_, i) => i !== idx);
+          updateDoc(doc(db, "materias", materia.id), { filas: nuevasFilas });
+        };
+      });
     }
 
-    function agregarMateria() {
+    // Botón agregar materia
+    document.getElementById('btnNuevaMateria').onclick = async () => {
       const nombre = prompt('Nombre de la materia:');
       if (!nombre) return;
-      db.push({
-        nombre,
+
+      const docRef = await addDoc(collection(db, "materias"), {
+        nombre: nombre.trim(),
         filas: [{ fecha: 'DD/MM', unidad: 'Unidad 1', temas: 'Tema inicial', parcial: '-' }]
       });
-      materiaActiva = db.length - 1;
-      guardar();
-      render();
-    }
 
-    function renombrarMateria(nuevoNombre) {
-      if (!nuevoNombre.trim()) return render();
-      db[materiaActiva].nombre = nuevoNombre.trim();
-      guardar();
-      renderTabs();
-    }
+      materiaActivaId = docRef.id;
+    };
 
-    function eliminarMateria() {
-      if (!confirm(`¿Eliminar ${db[materiaActiva].nombre}?`)) return;
-      db.splice(materiaActiva, 1);
-      materiaActiva = Math.max(0, materiaActiva - 1);
-      guardar();
-      render();
-    }
-
-    function agregarFila() {
-      db[materiaActiva].filas.push({ fecha: '', unidad: '', temas: '', parcial: '' });
-      guardar();
-      render();
-    }
-
-    function actualizarCelda(filaIdx, campo, valor) {
-      db[materiaActiva].filas[filaIdx][campo] = valor.trim();
-      guardar();
-    }
-
-    function eliminarFila(filaIdx) {
-      db[materiaActiva].filas.splice(filaIdx, 1);
-      guardar();
-      render();
-    }
-
-    // PWA Service Worker Registration
+    // Registrar Service Worker para PWA
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
-
-    render();
   </script>
 </body>
-    </html>
+</html>
