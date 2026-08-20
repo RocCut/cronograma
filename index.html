@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cronogramas</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#18181b">
+  <style>
+    :root {
+      --bg: #18181b;
+      --card: #27272a;
+      --border: #3f3f46;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #e4e4e7;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 1.5rem 1rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+    
+    button {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    button:hover { background: var(--border); }
+    button.danger { border-color: var(--danger); color: var(--danger); }
+    button.danger:hover { background: var(--danger); color: #fff; }
+
+    .nav-materias {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .tab-materia {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .tab-materia.active {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .materia-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    td[contenteditable="true"] {
+      outline: none;
+      min-width: 100px;
+    }
+    td[contenteditable="true"]:focus {
+      background: rgba(255, 255, 255, 0.05);
+      box-shadow: inset 0 0 0 1px var(--muted);
+      border-radius: 4px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem 1rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Cronogramas</h1>
+    <button onclick="agregarMateria()">+ Nueva Materia</button>
+  </header>
+
+  <nav class="nav-materias" id="tabs"></nav>
+
+  <main id="app">
+    <div class="empty-state">No hay materias registradas. Creá una para empezar.</div>
+  </main>
+
+  <script>
+    let db = JSON.parse(localStorage.getItem('cronogramas_db')) || [];
+    let materiaActiva = parseInt(localStorage.getItem('materia_activa')) || 0;
+
+    function guardar() {
+      localStorage.setItem('cronogramas_db', JSON.stringify(db));
+      localStorage.setItem('materia_activa', materiaActiva);
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById('tabs');
+      tabsEl.innerHTML = '';
+      
+      db.forEach((m, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `tab-materia ${idx === materiaActiva ? 'active' : ''}`;
+        btn.textContent = m.nombre;
+        btn.onclick = () => {
+          materiaActiva = idx;
+          guardar();
+          render();
+        };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function render() {
+      renderTabs();
+      const app = document.getElementById('app');
+
+      if (db.length === 0 || !db[materiaActiva]) {
+        app.innerHTML = '<div class="empty-state">No hay materias registradas. Creá una para empezar.</div>';
+        return;
+      }
+
+      const m = db[materiaActiva];
+
+      app.innerHTML = `
+        <div class="materia-header">
+          <h2 contenteditable="true" onblur="renombrarMateria(this.innerText)" style="outline:none;">${m.nombre}</h2>
+          <div>
+            <button onclick="agregarFila()">+ Agregar Clase/Fecha</button>
+            <button class="danger" onclick="eliminarMateria()">Eliminar Materia</button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Unidad / Eje</th>
+                <th>Temas a tratar</th>
+                <th>Instancia / Parcial</th>
+                <th style="width: 40px;"></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${m.filas.map((f, i) => `
+                <tr>
+                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'fecha', this.innerText)">${f.fecha}</td>
+                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'unidad', this.innerText)">${f.unidad}</td>
+                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'temas', this.innerText)">${f.temas}</td>
+                  <td contenteditable="true" onblur="actualizarCelda(${i}, 'parcial', this.innerText)">${f.parcial}</td>
+                  <td>
+                    <button class="danger" style="padding: 0.2rem 0.4rem; font-size: 0.75rem;" onclick="eliminarFila(${i})">✕</button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function agregarMateria() {
+      const nombre = prompt('Nombre de la materia:');
+      if (!nombre) return;
+      db.push({
+        nombre,
+        filas: [{ fecha: 'DD/MM', unidad: 'Unidad 1', temas: 'Tema inicial', parcial: '-' }]
+      });
+      materiaActiva = db.length - 1;
+      guardar();
+      render();
+    }
+
+    function renombrarMateria(nuevoNombre) {
+      if (!nuevoNombre.trim()) return render();
+      db[materiaActiva].nombre = nuevoNombre.trim();
+      guardar();
+      renderTabs();
+    }
+
+    function eliminarMateria() {
+      if (!confirm(`¿Eliminar ${db[materiaActiva].nombre}?`)) return;
+      db.splice(materiaActiva, 1);
+      materiaActiva = Math.max(0, materiaActiva - 1);
+      guardar();
+      render();
+    }
+
+    function agregarFila() {
+      db[materiaActiva].filas.push({ fecha: '', unidad: '', temas: '', parcial: '' });
+      guardar();
+      render();
+    }
+
+    function actualizarCelda(filaIdx, campo, valor) {
+      db[materiaActiva].filas[filaIdx][campo] = valor.trim();
+      guardar();
+    }
+
+    function eliminarFila(filaIdx) {
+      db[materiaActiva].filas.splice(filaIdx, 1);
+      guardar();
+      render();
+    }
+
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    render();
+  </script>
+</body>
+    </html>
