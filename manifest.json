@@ -1,10 +1,12 @@
 {
-  "name": "Cronogramas de Materias",
   "short_name": "Cronogramas",
+  "name": "Cronogramas de Materias",
+  "id": "/cronograma/index.html",
   "start_url": "./index.html",
-  "display": "standalone",
   "background_color": "#18181b",
   "theme_color": "#18181b",
+  "display": "standalone",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/2693/2693507.png",
