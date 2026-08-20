@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cronogramas</title>
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#18181b">
   <style>
     :root {
@@ -15,6 +15,7 @@
       --muted: #a1a1aa;
       --accent: #e4e4e7;
       --danger: #ef4444;
+      --success: #22c55e;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -38,6 +39,11 @@
 
     h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
     
+    .actions-header {
+      display: flex;
+      gap: 0.5rem;
+    }
+
     button {
       background: var(--card);
       color: var(--text);
@@ -50,6 +56,13 @@
     button:hover { background: var(--border); }
     button.danger { border-color: var(--danger); color: var(--danger); }
     button.danger:hover { background: var(--danger); color: #fff; }
+    button.install {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+      font-weight: 600;
+      display: none;
+    }
 
     .nav-materias {
       display: flex;
@@ -129,8 +142,11 @@
 <body>
 
   <header>
-    <h1>Cronogramas</h1>
-    <button id="btnNuevaMateria">+ Nueva Materia</button>
+    <h1>Cronogramas v3</h1>
+    <div class="actions-header">
+      <button id="btnInstalar" class="install">⬇️ Instalar App</button>
+      <button id="btnNuevaMateria">+ Nueva Materia</button>
+    </div>
   </header>
 
   <nav class="nav-materias" id="tabs"></nav>
@@ -152,7 +168,6 @@
       enableIndexedDbPersistence 
     } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // Configuración de tu proyecto chrono-103
     const firebaseConfig = {
       apiKey: "AIzaSyDIA3MBBsYqMFdiXuBDBLq71ChLZWfl1Ww",
       authDomain: "chrono-103.firebaseapp.com",
@@ -165,7 +180,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // Persistencia sin conexión
     enableIndexedDbPersistence(db).catch((err) => {
       console.warn("Persistencia offline no disponible:", err.code);
     });
@@ -173,7 +187,6 @@
     let materias = [];
     let materiaActivaId = null;
 
-    // Escuchar datos en tiempo real
     const materiasRef = collection(db, "materias");
     onSnapshot(materiasRef, (snapshot) => {
       materias = snapshot.docs.map(doc => ({
@@ -251,7 +264,6 @@
         </div>
       `;
 
-      // Evento cambiar nombre materia
       document.getElementById('tituloMateria').addEventListener('blur', (e) => {
         const nuevoNombre = e.target.innerText.trim();
         if (nuevoNombre && nuevoNombre !== materia.nombre) {
@@ -259,13 +271,11 @@
         }
       });
 
-      // Evento agregar fila
       document.getElementById('btnAgregarFila').onclick = () => {
         const nuevasFilas = [...(materia.filas || []), { fecha: '', unidad: '', temas: '', parcial: '' }];
         updateDoc(doc(db, "materias", materia.id), { filas: nuevasFilas });
       };
 
-      // Evento eliminar materia
       document.getElementById('btnEliminarMateria').onclick = () => {
         if (confirm(`¿Eliminar ${materia.nombre}?`)) {
           deleteDoc(doc(db, "materias", materia.id));
@@ -273,7 +283,6 @@
         }
       };
 
-      // Evento editar celda de la tabla
       appEl.querySelectorAll('td[contenteditable="true"]').forEach(cell => {
         cell.addEventListener('blur', (e) => {
           const idx = parseInt(e.target.dataset.idx);
@@ -287,7 +296,6 @@
         });
       });
 
-      // Evento eliminar fila
       appEl.querySelectorAll('.btn-eliminar-fila').forEach(btn => {
         btn.onclick = (e) => {
           const idx = parseInt(e.target.dataset.idx);
@@ -297,7 +305,6 @@
       });
     }
 
-    // Botón agregar materia
     document.getElementById('btnNuevaMateria').onclick = async () => {
       const nombre = prompt('Nombre de la materia:');
       if (!nombre) return;
@@ -310,7 +317,26 @@
       materiaActivaId = docRef.id;
     };
 
-    // Registrar Service Worker para PWA
+    // Lógica para capturar evento de instalación PWA
+    let deferredPrompt;
+    const btnInstalar = document.getElementById('btnInstalar');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      btnInstalar.style.display = 'inline-block';
+    });
+
+    btnInstalar.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        btnInstalar.style.display = 'none';
+      }
+      deferredPrompt = null;
+    });
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
