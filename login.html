@@ -1,1 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión · Cronogramas</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#18181b">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-card">
+    <h1>Cronogramas</h1>
+    <p class="auth-subtitle">Ingresá para ver y editar tus materias</p>
+
+    <form id="loginForm" class="auth-form">
+      <div class="form-group">
+        <label for="inputEmail">Correo electrónico</label>
+        <input type="email" id="inputEmail" placeholder="tu@correo.com" required autocomplete="email">
+      </div>
+
+      <div class="form-group">
+        <label for="inputPass">Contraseña</label>
+        <input type="password" id="inputPass" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+
+      <div id="authFeedback" class="msg-feedback"></div>
+
+      <button type="submit" class="primary">Entrar</button>
+      <button type="button" id="btnResetPass" class="ghost">Olvidé mi contraseña</button>
+    </form>
+
+    <div class="auth-links">
+      ¿No tenés cuenta? <a href="./register.html">Registrate acá</a>
+    </div>
+  </div>
+
+  <script type="module" src="./auth.js"></script>
+</body>
+</html>
 
