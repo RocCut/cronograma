@@ -26,9 +26,9 @@ onAuthStateChanged(auth, (user) => {
 
   currentUser = user;
   document.getElementById("protectedBody").classList.remove("hidden");
-  document.getElementById("headerTitle").textContent = user.displayName
-    ? `Cronogramas · ${user.displayName}`
-    : "Cronogramas v3";
+
+  const nombreMostrar = user.displayName || user.email.split("@")[0];
+  document.getElementById("headerTitle").textContent = `Cronogramas · ${nombreMostrar}`;
 
   iniciarEscuchaDatos(user.uid);
 });
@@ -206,4 +206,3 @@ if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
 }
-
