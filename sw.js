@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cronogramas-v4';
+const CACHE_NAME = 'cronogramas-v4.2';
 const ASSETS = [
   './',
   './index.html',
