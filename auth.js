@@ -7,9 +7,11 @@ import {
   sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-// Si el usuario ya está logueado, enviarlo directo al cronograma
+let registrando = false;
+
+// Si el usuario ya está logueado (y no se está registrando ahora mismo), enviarlo al cronograma
 onAuthStateChanged(auth, (user) => {
-  if (user) {
+  if (user && !registrando) {
     window.location.replace("./index.html");
   }
 });
@@ -32,7 +34,6 @@ if (loginForm) {
 
     try {
       await signInWithEmailAndPassword(auth, email, pass);
-      // onAuthStateChanged redirige a index.html
     } catch (err) {
       mostrarMensaje("Correo o contraseña incorrectos.");
     }
@@ -67,6 +68,7 @@ if (registerForm) {
       return;
     }
 
+    registrando = true;
     mostrarMensaje("Creando cuenta...", "");
 
     try {
@@ -74,8 +76,9 @@ if (registerForm) {
       if (nombre) {
         await updateProfile(cred.user, { displayName: nombre });
       }
-      // onAuthStateChanged redirige a index.html
+      window.location.replace("./index.html");
     } catch (err) {
+      registrando = false;
       if (err.code === "auth/email-already-in-use") {
         mostrarMensaje("Ese correo ya está registrado. Iniciá sesión.");
       } else if (err.code === "auth/invalid-email") {
@@ -86,4 +89,3 @@ if (registerForm) {
     }
   };
 }
-
