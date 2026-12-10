@@ -1,7 +1,13 @@
-const CACHE_NAME = 'cronogramas-v2';
+const CACHE_NAME = 'cronogramas-v3';
 const ASSETS = [
   './',
   './index.html',
+  './login.html',
+  './register.html',
+  './style.css',
+  './firebase-config.js',
+  './auth.js',
+  './app.js',
   './manifest.json'
 ];
 
@@ -29,8 +35,13 @@ self.addEventListener('activate', (e) => {
 
 // Estrategia: buscar en red primero, si falla usar caché (para offline)
 self.addEventListener('fetch', (e) => {
-  // Ignorar peticiones a Firestore (esas las maneja el SDK de Firebase)
-  if (e.request.url.includes('firestore') || e.request.url.includes('googleapis')) {
+  // Ignorar peticiones a Firebase (Firestore y Auth)
+  if (
+    e.request.url.includes('firestore') ||
+    e.request.url.includes('googleapis') ||
+    e.request.url.includes('identitytoolkit') ||
+    e.request.url.includes('securetoken')
+  ) {
     return;
   }
 
