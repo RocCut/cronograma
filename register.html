@@ -1,1 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear Cuenta · Cronogramas</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#18181b">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="auth-page">
+
+  <div class="auth-card">
+    <h1>Crear cuenta</h1>
+    <p class="auth-subtitle">Guardá tu cronograma privado en la nube</p>
+
+    <form id="registerForm" class="auth-form">
+      <div class="form-group">
+        <label for="inputNombre">Tu nombre o apodo</label>
+        <input type="text" id="inputNombre" placeholder="Ej. Geral" required autocomplete="name">
+      </div>
+
+      <div class="form-group">
+        <label for="inputEmail">Correo electrónico</label>
+        <input type="email" id="inputEmail" placeholder="tu@correo.com" required autocomplete="email">
+      </div>
+
+      <div class="form-group">
+        <label for="inputPass">Contraseña (mínimo 6 caracteres)</label>
+        <input type="password" id="inputPass" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+      </div>
+
+      <div id="authFeedback" class="msg-feedback"></div>
+
+      <button type="submit" class="primary">Crear cuenta</button>
+    </form>
+
+    <div class="auth-links">
+      ¿Ya tenés cuenta? <a href="./login.html">Iniciá sesión</a>
+    </div>
+  </div>
+
+  <script type="module" src="./auth.js"></script>
+</body>
+</html>
 
